@@ -12,6 +12,8 @@ export default function Dashboard({ loaderData: d }: Route.ComponentProps) {
     { label: "Published news", value: d.news_published },
     { label: "News drafts", value: d.news_drafts },
     { label: "Upcoming events", value: d.upcoming_events },
+    { label: "Published projects", value: d.projects_published },
+    { label: "Project drafts", value: d.projects_drafts },
     { label: "Visitor guide sections", value: d.guide_sections },
     { label: "Images", value: d.media_count },
     { label: "Unread messages", value: d.unread_messages },

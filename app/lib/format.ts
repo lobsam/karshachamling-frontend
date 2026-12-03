@@ -35,6 +35,46 @@ export function formatDateTime(iso: string | null | undefined): string {
   return `${p.day} ${p.month} ${p.year}, ${p.time}`;
 }
 
+/** 1 → "1st", 22 → "22nd", 12 → "12th" */
+export function ordinal(n: number): string {
+  const tens = n % 100;
+  const suffix =
+    tens >= 11 && tens <= 13 ? "th" : n % 10 === 1 ? "st" : n % 10 === 2 ? "nd" : n % 10 === 3 ? "rd" : "th";
+  return `${n}${suffix}`;
+}
+
+interface EventDates {
+  start_at: string | null;
+  end_at: string | null;
+  date_tbc: boolean;
+  lunar_month: number | null;
+  lunar_day: number | null;
+  lunar_day_end: number | null;
+}
+
+/** "28–29 · 5th Tibetan lunar month", or "" when the event has no lunar date */
+export function formatLunarDate(e: Pick<EventDates, "lunar_month" | "lunar_day" | "lunar_day_end">): string {
+  if (!e.lunar_month) return "";
+  const month = `${ordinal(e.lunar_month)} Tibetan lunar month`;
+  if (!e.lunar_day) return month;
+  const days = e.lunar_day_end ? `${e.lunar_day}–${e.lunar_day_end}` : String(e.lunar_day);
+  return `${days} · ${month}`;
+}
+
+/**
+ * When an event happens, as a main line plus an optional second line:
+ * the Gregorian date when known, otherwise the lunar date with "Gregorian date to be confirmed".
+ */
+export function eventWhen(e: EventDates): { main: string; extra: string } {
+  const lunar = formatLunarDate(e);
+  if (!e.start_at) {
+    return { main: lunar, extra: "Gregorian date to be confirmed" };
+  }
+  const main = `${formatDateTime(e.start_at)}${e.end_at ? ` – ${formatDateTime(e.end_at)}` : ""}`;
+  const extra = [lunar, e.date_tbc ? "date to be confirmed" : ""].filter(Boolean).join(" · ");
+  return { main, extra };
+}
+
 /** "₹1,234.00" (Indian digit grouping) */
 export function formatInr(paise: number | null | undefined): string {
   const rupees = (paise ?? 0) / 100;

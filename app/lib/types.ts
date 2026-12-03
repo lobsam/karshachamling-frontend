@@ -31,17 +31,37 @@ export interface Content {
   cover_image: Media | null;
   created_at: string;
   updated_at: string;
+  /** Admin responses only: who saved the item last */
+  updated_by?: { id: number; name: string } | null;
 }
+
+export type NewsCategory = "" | "monastery-life" | "teachings" | "heritage" | "projects";
+export type EventCategory = "" | "festival" | "prayer" | "observance" | "study";
 
 export interface News extends Content {
   published_at: string | null;
+  category: NewsCategory;
+  is_featured: boolean;
 }
 
 export interface Event extends Content {
-  start_at: string;
+  /** null while only the Tibetan lunar date is known */
+  start_at: string | null;
   end_at: string | null;
+  /** "Gregorian date to be confirmed" */
+  date_tbc: boolean;
+  lunar_month: number | null;
+  lunar_day: number | null;
+  lunar_day_end: number | null;
+  category: EventCategory;
+  is_featured: boolean;
   location: string;
   location_bo: string;
+}
+
+export interface Project extends Content {
+  position: number;
+  is_featured: boolean;
 }
 
 export interface GuideSection extends Content {
@@ -88,6 +108,7 @@ export interface Donation {
   donor_pan: string;
   donor_address: string;
   message: string;
+  project_id: number | null;
   status: "created" | "paid" | "failed";
   created_at: string;
   paid_at: string | null;
@@ -97,6 +118,8 @@ export interface Dashboard {
   news_published: number;
   news_drafts: number;
   upcoming_events: number;
+  projects_published: number;
+  projects_drafts: number;
   guide_sections: number;
   media_count: number;
   unread_messages: number;

@@ -15,7 +15,7 @@ export const links: Route.LinksFunction = () => [
   { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
   {
     rel: "stylesheet",
-    href: "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600&family=Noto+Serif+Tibetan:wght@400;600&display=swap",
+    href: "https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,400&family=Lora:ital,wght@0,400;0,500;1,400&family=Noto+Serif+Tibetan:wght@400;600&display=swap",
   },
 ];
 
@@ -56,8 +56,8 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   }
   return (
     <main className="mx-auto max-w-2xl px-4 py-24 text-center">
-      <h1 className="font-serif text-4xl text-maroon-800">{title}</h1>
-      <p className="mt-4 text-stone-600">{details}</p>
+      <h1 className="font-serif text-4xl text-maroon-700">{title}</h1>
+      <p className="mt-4 text-muted">{details}</p>
       <a href="/" className="mt-8 inline-block text-maroon-700 underline">
         Back to home
       </a>

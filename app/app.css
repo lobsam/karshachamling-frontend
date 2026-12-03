@@ -1,28 +1,63 @@
 @import "tailwindcss";
 @plugin "@tailwindcss/typography";
 
+/* Design: Figma "Karsha Chamling" pages — Lora headings, DM Sans text, maroon / gold / cream */
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "Cormorant Garamond", ui-serif, Georgia, serif;
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Lora", ui-serif, Georgia, serif;
   --font-tibetan: "Noto Serif Tibetan", "Jomolhari", serif;
 
-  /* Monastery palette: maroon robes, saffron, whitewashed walls */
-  --color-maroon-50: #fbf3f3;
-  --color-maroon-100: #f4e1e1;
-  --color-maroon-700: #8a1f24;
-  --color-maroon-800: #6f171c;
-  --color-maroon-900: #4f1014;
-  --color-saffron-400: #f2b33d;
-  --color-saffron-500: #e39a17;
-  --color-stone-paper: #faf7f2;
+  /* Monastery palette: maroon robes, gold, whitewashed walls */
+  --color-maroon-50: #f7efe9;
+  --color-maroon-100: #eee8dd;
+  --color-maroon-700: #6b292e;
+  --color-maroon-800: #5a2226;
+  --color-maroon-900: #3b2024;
+  --color-saffron-400: #d5b773;
+  --color-saffron-500: #9a6a26;
+  --color-stone-paper: #fbf8f1;
+
+  /* Named design tokens */
+  --color-cream: #fbf8f1;
+  --color-card: #eee8dd; /* feature cards, gallery band */
+  --color-sand: #e8d6a8; /* "Preserve a living tradition" band */
+  --color-line: #dcd2c2; /* fine dividers, chip borders */
+  --color-muted: #746b62; /* body text */
+  --color-gold: #9a6a26; /* eyebrows */
+  --color-gold-light: #d5b773; /* footer headings */
+  --color-ink: #3b2024; /* footer background */
+  --color-footer-text: #e5dad0;
 }
 
 html {
-  background: var(--color-stone-paper);
-  color: var(--color-stone-900);
+  background: var(--color-cream);
+  color: var(--color-muted);
 }
 
 [lang="bo"] {
   font-family: var(--font-tibetan);
   line-height: 1.9; /* Tibetan stacks need extra line height */
+}
+
+/* Page width used by every section: 1280px content with 80px side padding on desktop */
+@utility kc-container {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 1440px;
+  padding-inline: 1rem;
+  @media (width >= 48rem) {
+    padding-inline: 2.5rem;
+  }
+  @media (width >= 80rem) {
+    padding-inline: 5rem;
+  }
+}
+
+/* Small uppercase label above titles ("OUR HERITAGE • FEATURED STORY") */
+@utility kc-eyebrow {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-gold);
 }

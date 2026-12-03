@@ -21,24 +21,37 @@ async function slugs(path: string): Promise<string[]> {
 }
 
 // `react-router build` must fail loudly if the API is down (never deploy an empty site).
-// `react-router dev` also calls prerender() on every request — there, a missing API must not
-// take the whole dev server (and /admin) down with it.
+// `react-router dev` also calls prerender() (on every page request, see vite.config.ts) — there,
+// a missing API must not take the whole dev server (and /admin) down with it.
 const IS_BUILD = process.argv.includes("build");
+
+/** Page slugs that are shown inside another page, or that a fixed route already uses */
+const RESERVED_PAGE_SLUGS = new Set(["home", "donate", "contact", "news", "events", "projects", "visit"]);
 
 /** At least one path per dynamic route — see app/lib/placeholder.ts */
 const orPlaceholder = (slugList: string[]) => (slugList.length ? slugList : [PLACEHOLDER_SLUG]);
 
 export default {
   ssr: false,
+  // Opt in to React Router v8 behaviour now (silences the "Future Flag Warning" lines in `npm run dev`)
+  future: {
+    v8_middleware: true,
+    v8_splitRouteModules: true,
+    v8_viteEnvironmentApi: true,
+    v8_passThroughRequests: true,
+    v8_trailingSlashAwareDataRequests: true,
+  },
   async prerender({ getStaticPaths }) {
     const staticPaths = getStaticPaths().filter((p) => !p.startsWith("/admin"));
     let news: string[] = [];
     let events: string[] = [];
+    let projects: string[] = [];
     let pages: string[] = [];
     try {
-      [news, events, pages] = await Promise.all([
+      [news, events, projects, pages] = await Promise.all([
         slugs("/news?limit=100"),
         slugs("/events?when=all&limit=100"),
+        slugs("/projects"),
         slugs("/pages"),
       ]);
     } catch (e) {
@@ -49,7 +62,9 @@ export default {
       ...staticPaths,
       ...orPlaceholder(news).map((s) => `/news/${s}`),
       ...orPlaceholder(events).map((s) => `/events/${s}`),
-      ...orPlaceholder(pages.filter((s) => s !== "home")).map((s) => `/${s}`),
+      ...orPlaceholder(projects).map((s) => `/projects/${s}`),
+      // "home" is the home page text; "donate" holds the bank details shown on /donate
+      ...orPlaceholder(pages.filter((s) => !RESERVED_PAGE_SLUGS.has(s))).map((s) => `/${s}`),
     ];
   },
 } satisfies Config;

@@ -2,7 +2,7 @@
 
 React website for **karshachamling.org**, hosted on **Cloudflare** (Workers static assets).
 
-- **Public site** (`/`, `/news`, `/events`, `/visit`, plus any Page such as `/history`):
+- **Public site** (`/`, `/news`, `/events`, `/projects`, `/visit`, plus any Page such as `/history`):
   pre-rendered to static HTML at build time from the backend API. It's fast, cheap and good
   for search engines.
 - **Admin** (`/admin`): runs in the browser and talks to the API with the signed-in

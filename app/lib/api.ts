@@ -11,6 +11,7 @@ import type {
   News,
   Page,
   Paginated,
+  Project,
   User,
 } from "./types";
 
@@ -55,18 +56,41 @@ export async function api<T>(path: string, { json, headers, ...init }: Options =
 export const publicApi = {
   news: (page = 1, limit = 12) => api<Paginated<News>>(`/news?page=${page}&limit=${limit}`),
   newsItem: (slug: string) => api<News>(`/news/${encodeURIComponent(slug)}`),
-  events: (when: "upcoming" | "past" | "all" = "upcoming", limit = 20) =>
-    api<Paginated<Event>>(`/events?when=${when}&limit=${limit}`),
+  /** `order: "lunar"` sorts by Tibetan lunar month and day (the annual calendar). */
+  events: (when: "upcoming" | "past" | "all" = "upcoming", limit = 20, order: "date" | "lunar" = "date") =>
+    api<Paginated<Event>>(`/events?when=${when}&limit=${limit}&order=${order}`),
   event: (slug: string) => api<Event>(`/events/${encodeURIComponent(slug)}`),
+  projects: () => api<Project[]>("/projects"),
+  project: (slug: string) => api<Project>(`/projects/${encodeURIComponent(slug)}`),
   guide: () => api<GuideSection[]>("/guide"),
   pages: () => api<Page[]>("/pages"),
   page: (slug: string) => api<Page>(`/pages/${encodeURIComponent(slug)}`),
+
+  // Called from the browser by visitors
+  contact: (body: { name: string; email: string; subject?: string; message: string; turnstile_token?: string }) =>
+    api<{ ok: true }>("/contact", { method: "POST", json: body }),
+  donationOrder: (body: {
+    amount_inr: number;
+    name: string;
+    email: string;
+    phone?: string;
+    pan?: string;
+    address?: string;
+    message?: string;
+    project_id?: number | null;
+  }) =>
+    api<{ order_id: string; key_id: string; amount_paise: number; currency: string }>("/donations/order", {
+      method: "POST",
+      json: body,
+    }),
+  donationVerify: (body: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) =>
+    api<{ ok: true; amount_paise: number; name: string }>("/donations/verify", { method: "POST", json: body }),
 };
 
 // ---------- Admin ----------
 
-export type ContentType = "news" | "events" | "guide" | "pages";
-type AnyContent = News | Event | GuideSection | Page;
+export type ContentType = "news" | "events" | "projects" | "guide" | "pages";
+type AnyContent = News | Event | Project | GuideSection | Page;
 
 function qs(params: Record<string, string | number | boolean | undefined | null>) {
   const s = new URLSearchParams();
@@ -85,8 +109,10 @@ export const adminApi = {
   dashboard: () => api<Dashboard>("/admin/dashboard"),
 
   // News / Events / Visitor Guide / Pages
-  listContent: <T extends AnyContent>(type: ContentType, params: { q?: string; status?: string; page?: number } = {}) =>
-    api<Paginated<T>>(`/admin/${type}${qs({ ...params, limit: 200 })}`),
+  listContent: <T extends AnyContent>(
+    type: ContentType,
+    params: { q?: string; status?: string; category?: string; page?: number } = {},
+  ) => api<Paginated<T>>(`/admin/${type}${qs({ ...params, limit: 200 })}`),
   getContent: <T extends AnyContent>(type: ContentType, id: number) => api<T>(`/admin/${type}/${id}`),
   createContent: <T extends AnyContent>(type: ContentType, body: Record<string, unknown>) =>
     api<T>(`/admin/${type}`, { method: "POST", json: body }),
@@ -94,8 +120,9 @@ export const adminApi = {
     api<T>(`/admin/${type}/${id}`, { method: "PUT", json: body }),
   deleteContent: (type: ContentType, id: number) =>
     api<void>(`/admin/${type}/${id}`, { method: "DELETE" }),
-  reorderGuide: (ids: number[]) =>
-    api<void>("/admin/guide/reorder", { method: "POST", json: { ids } }),
+  /** Projects and Visitor Guide sections have a manual order */
+  reorder: (type: "guide" | "projects", ids: number[]) =>
+    api<void>(`/admin/${type}/reorder`, { method: "POST", json: { ids } }),
 
   // Media
   listMedia: (params: { q?: string; page?: number; limit?: number } = {}) =>

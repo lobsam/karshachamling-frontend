@@ -5,12 +5,17 @@ import { CoverImageField } from "../../components/admin/MediaPicker";
 import { RichTextEditor } from "../../components/admin/RichTextEditor";
 import { Alert, Button, Card, Field, Input, PageHeader, Select, Textarea } from "../../components/admin/ui";
 import { adminApi, errorMessage } from "../../lib/api";
+import { EVENT_CATEGORIES, NEWS_CATEGORIES } from "../../lib/categories";
 import { contentTypeFromUrl, fromLocalInput, toLocalInput } from "../../lib/content-types";
-import type { Event, GuideSection, Media, News, Page, Status } from "../../lib/types";
+import { formatDateTime, ordinal } from "../../lib/format";
+import type { Event, GuideSection, Media, News, Page, Project, Status } from "../../lib/types";
 import type { Route } from "./+types/content-edit";
 import { AdminError } from "../../components/admin/AdminError";
 
-type Item = News | Event | GuideSection | Page;
+type Item = News | Event | Project | GuideSection | Page;
+
+const numOrNull = (v: string) => (v.trim() ? Number(v) : null);
+const str = (v: number | null | undefined) => (v == null ? "" : String(v));
 
 interface FormState {
   slug: string;
@@ -22,11 +27,19 @@ interface FormState {
   body_bo: string;
   status: Status;
   cover: Media | null;
+  // news, events
+  category: string;
+  // news, events, projects
+  is_featured: boolean;
   // news
   published_at: string;
   // events
   start_at: string;
   end_at: string;
+  date_tbc: boolean;
+  lunar_month: string;
+  lunar_day: string;
+  lunar_day_end: string;
   location: string;
   location_bo: string;
 }
@@ -42,9 +55,15 @@ function toForm(item: Item | null): FormState {
     body_bo: item?.body_bo ?? "",
     status: item?.status ?? "draft",
     cover: item?.cover_image ?? null,
+    category: item && "category" in item ? item.category : "",
+    is_featured: item && "is_featured" in item ? item.is_featured : false,
     published_at: toLocalInput(item && "published_at" in item ? item.published_at : null),
     start_at: toLocalInput(item && "start_at" in item ? item.start_at : null),
     end_at: toLocalInput(item && "end_at" in item ? item.end_at : null),
+    date_tbc: item && "date_tbc" in item ? item.date_tbc : false,
+    lunar_month: str(item && "lunar_month" in item ? item.lunar_month : null),
+    lunar_day: str(item && "lunar_day" in item ? item.lunar_day : null),
+    lunar_day_end: str(item && "lunar_day_end" in item ? item.lunar_day_end : null),
     location: item && "location" in item ? item.location : "",
     location_bo: item && "location_bo" in item ? item.location_bo : "",
   };
@@ -109,14 +128,24 @@ export default function ContentEdit({ loaderData }: Route.ComponentProps) {
       cover_image_id: form.cover?.id ?? null,
     };
     if (config.type === "news") body.published_at = fromLocalInput(form.published_at);
+    if (config.type === "news" || config.type === "events") body.category = form.category;
+    if (config.type === "news" || config.type === "events" || config.type === "projects") {
+      body.is_featured = form.is_featured;
+    }
     if (config.type === "events") {
       body.start_at = fromLocalInput(form.start_at);
-      body.end_at = fromLocalInput(form.end_at);
+      body.end_at = form.start_at ? fromLocalInput(form.end_at) : null;
+      body.date_tbc = !form.start_at || form.date_tbc;
+      body.lunar_month = numOrNull(form.lunar_month);
+      body.lunar_day = form.lunar_month ? numOrNull(form.lunar_day) : null;
+      body.lunar_day_end = form.lunar_month && form.lunar_day ? numOrNull(form.lunar_day_end) : null;
       body.location = form.location;
       body.location_bo = form.location_bo;
     }
     if (!form.title.trim()) return setError("Please enter an English title.");
-    if (config.type === "events" && !form.start_at) return setError("Please set when the event starts.");
+    if (config.type === "events" && !form.start_at && !form.lunar_month) {
+      return setError("Please give a Tibetan lunar month, a start date, or both.");
+    }
 
     setBusy(true);
     setError("");
@@ -239,6 +268,12 @@ export default function ContentEdit({ loaderData }: Route.ComponentProps) {
                 {form.status === "published" ? "Published" : "Draft"}
               </span>
             </div>
+            {item && (
+              <p className="text-xs text-stone-500">
+                Last saved {formatDateTime(item.updated_at)}
+                {item.updated_by && ` by ${item.updated_by.name || "a deleted user"}`}
+              </p>
+            )}
             {item?.status === "published" && (
               <a
                 href={config.publicPath(item.slug)}
@@ -250,6 +285,38 @@ export default function ContentEdit({ loaderData }: Route.ComponentProps) {
               </a>
             )}
 
+            {(config.type === "news" || config.type === "events") && (
+              <Field label="Category" hint="Visitors can filter the list by category.">
+                <Select value={form.category} onChange={(e) => set("category", e.target.value)}>
+                  <option value="">No category</option>
+                  {(config.type === "news" ? NEWS_CATEGORIES : EVENT_CATEGORIES).map((c) => (
+                    <option key={c.value} value={c.value}>
+                      {c.label}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            )}
+            {(config.type === "news" || config.type === "events" || config.type === "projects") && (
+              <label className="flex items-start gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={form.is_featured}
+                  onChange={(e) => set("is_featured", e.target.checked)}
+                  className="mt-0.5 accent-maroon-700"
+                />
+                <span>
+                  <span className="font-medium text-stone-700">
+                    {config.type === "projects" ? "Current appeal (featured)" : "Featured"}
+                  </span>
+                  <span className="block text-xs text-stone-500">
+                    Shown large at the top of the {config.label} page. Only one {config.singular} can be
+                    featured; this replaces the current one.
+                  </span>
+                </span>
+              </label>
+            )}
+
             {config.type === "news" && (
               <Field label="Publish date" hint="Leave empty to use the moment you publish.">
                 <Input type="datetime-local" value={form.published_at} onChange={(e) => set("published_at", e.target.value)} />
@@ -257,12 +324,62 @@ export default function ContentEdit({ loaderData }: Route.ComponentProps) {
             )}
             {config.type === "events" && (
               <>
-                <Field label="Starts">
-                  <Input type="datetime-local" required value={form.start_at} onChange={(e) => set("start_at", e.target.value)} />
+                <fieldset className="space-y-2 rounded-md border border-stone-200 p-3">
+                  <legend className="px-1 text-sm font-medium text-stone-700">Tibetan lunar date</legend>
+                  <Field label="Month">
+                    <Select value={form.lunar_month} onChange={(e) => set("lunar_month", e.target.value)}>
+                      <option value="">—</option>
+                      {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
+                        <option key={m} value={m}>
+                          {ordinal(m)} month
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Field label="Day">
+                      <Input
+                        type="number"
+                        min={1}
+                        max={30}
+                        disabled={!form.lunar_month}
+                        value={form.lunar_day}
+                        onChange={(e) => set("lunar_day", e.target.value)}
+                      />
+                    </Field>
+                    <Field label="Last day" hint="For several days, e.g. 28–29.">
+                      <Input
+                        type="number"
+                        min={1}
+                        max={30}
+                        disabled={!form.lunar_month || !form.lunar_day}
+                        value={form.lunar_day_end}
+                        onChange={(e) => set("lunar_day_end", e.target.value)}
+                      />
+                    </Field>
+                  </div>
+                </fieldset>
+                <Field label="Starts" hint="Leave empty if the Gregorian date isn't known yet.">
+                  <Input type="datetime-local" value={form.start_at} onChange={(e) => set("start_at", e.target.value)} />
                 </Field>
                 <Field label="Ends" hint="Optional.">
-                  <Input type="datetime-local" value={form.end_at} onChange={(e) => set("end_at", e.target.value)} />
+                  <Input
+                    type="datetime-local"
+                    disabled={!form.start_at}
+                    value={form.end_at}
+                    onChange={(e) => set("end_at", e.target.value)}
+                  />
                 </Field>
+                <label className="flex items-center gap-2 text-sm text-stone-700">
+                  <input
+                    type="checkbox"
+                    checked={!form.start_at || form.date_tbc}
+                    disabled={!form.start_at}
+                    onChange={(e) => set("date_tbc", e.target.checked)}
+                    className="accent-maroon-700"
+                  />
+                  Show “Gregorian date to be confirmed”
+                </label>
                 <Field label={bo ? "Location (Tibetan)" : "Location"}>
                   <Input
                     lang={bo ? "bo" : undefined}
