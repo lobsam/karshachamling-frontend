@@ -1,6 +1,6 @@
 import { type RouteConfig, index, layout, prefix, route } from "@react-router/dev/routes";
 
-// News, Events, Visitor Guide and Pages share one list screen and one editor screen
+// News, Events, Projects, Visitor Guide and Pages share one list screen and one editor screen
 const contentRoutes = (type: string) =>
   prefix(type, [
     index("routes/admin/content-list.tsx", { id: `admin-${type}-list` }),
@@ -16,7 +16,11 @@ export default [
     route("news/:slug", "routes/news-item.tsx"),
     route("events", "routes/events.tsx"),
     route("events/:slug", "routes/event.tsx"),
+    route("projects", "routes/projects.tsx"),
+    route("projects/:slug", "routes/project.tsx"),
     route("visit", "routes/visit.tsx"),
+    route("contact", "routes/contact.tsx"),
+    route("donate", "routes/donate.tsx"),
     route(":slug", "routes/page.tsx"), // Pages created in /admin (history, privacy-policy…)
   ]),
 
@@ -26,6 +30,7 @@ export default [
     index("routes/admin/dashboard.tsx"),
     ...contentRoutes("news"),
     ...contentRoutes("events"),
+    ...contentRoutes("projects"),
     ...contentRoutes("guide"),
     ...contentRoutes("pages"),
     route("media", "routes/admin/media.tsx"),

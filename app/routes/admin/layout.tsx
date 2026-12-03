@@ -70,6 +70,7 @@ const NAV: { to: string; label: string; end?: boolean; adminOnly?: boolean; gap?
   { to: "/admin", label: "Dashboard", end: true },
   { to: "/admin/news", label: "News", gap: true },
   { to: "/admin/events", label: "Events" },
+  { to: "/admin/projects", label: "Projects" },
   { to: "/admin/guide", label: "Visitor Guide" },
   { to: "/admin/pages", label: "Pages" },
   { to: "/admin/media", label: "Media library" },

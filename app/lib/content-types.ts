@@ -11,6 +11,7 @@ export interface ContentTypeConfig {
 export const CONTENT_TYPES: Record<ContentType, ContentTypeConfig> = {
   news: { type: "news", label: "News", singular: "news article", publicPath: (s) => `/news/${s}` },
   events: { type: "events", label: "Events", singular: "event", publicPath: (s) => `/events/${s}` },
+  projects: { type: "projects", label: "Projects", singular: "project", publicPath: (s) => `/projects/${s}` },
   guide: {
     type: "guide",
     label: "Visitor Guide",
